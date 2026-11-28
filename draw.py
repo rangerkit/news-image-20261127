@@ -63,15 +63,62 @@ def put_centered(d, text, y, fnt, colour):
 def story_block(d, x, y, width, tag, headline, summary):
     """One secondary story: red tag, bold headline, short summary."""
     d.text((x, y), tag, font=f(F_SANS_B, 16), fill=RED)
-    y += 21
-    head_f = f(F_SERIF_B, 26)
+    y += 19
+    head_f = f(F_SERIF_B, 24)
     y = put_lines(d, wrap_text(d, headline, head_f, width),
-                  x, y, head_f, BLACK, 29)
-    y += 3
-    body_f = f(F_SANS, 19)
+                  x, y, head_f, BLACK, 27)
+    y += 2
+    body_f = f(F_SANS, 17)
     y = put_lines(d, wrap_text(d, summary, body_f, width),
-                  x, y, body_f, GREY, 23)
+                  x, y, body_f, GREY, 21)
     return y
+
+
+def boxed_panel(d, x, y, width, heading, lines, accent):
+    """A ruled box with a small-caps heading and short text lines.
+
+    Used for the weather summary and the index of what is inside
+    today's paper. Returns the y just below the box's bottom rule.
+    """
+    head_f = f(F_SANS_B, 16)
+    body_f = f(F_SANS, 16)
+    inner_x = x + 14
+    text_w = width - 28
+
+    body_lines = []
+    for ln in lines:
+        body_lines.extend(wrap_text(d, ln, body_f, text_w))
+    box_h = 14 + 20 + len(body_lines) * 20 + 8
+
+    d.rectangle([x, y, x + width, y + box_h], outline=RULE_GREY, width=2)
+    d.rectangle([x, y, x + width, y + 5], fill=accent)
+    ty = y + 14
+    d.text((inner_x, ty), heading, font=head_f, fill=accent)
+    ty += 20
+    for ln in body_lines:
+        d.text((inner_x, ty), ln, font=body_f, fill=GREY)
+        ty += 20
+    return y + box_h
+
+
+def weather_box(d, x, y, width):
+    """Capitals weather: two lines of conditions for the datelines."""
+    lines = [
+        "London 9\u00b0 drizzle \u00b7 Brussels 8\u00b0 grey",
+        "New York 6\u00b0 clear \u00b7 Kyiv 2\u00b0 snow",
+    ]
+    return boxed_panel(d, x, y, width, "WEATHER AROUND THE CAPITALS",
+                       lines, NAVY)
+
+
+def inside_box(d, x, y, width):
+    """Index box: what else the reader finds in today's paper."""
+    lines = [
+        "Summit analysis: why the loan stalled",
+        "Markets briefing: oil, bonds, Shanghai",
+    ]
+    return boxed_panel(d, x, y, width, "INSIDE TODAY'S PAPER",
+                       lines, RED)
 
 
 def render():
@@ -81,36 +128,36 @@ def render():
     # ---------- masthead ----------
     y = 16
     put_centered(d, "THE WORLD TODAY", y, f(F_SERIF_B, 64), BLACK)
-    y += 76
+    y += 68
     put_centered(d, "Friday, 27 November 2026", y, f(F_SANS_B, 29), RED)
-    y += 42
+    y += 36
     d.rectangle([MARGIN, y, SIZE - MARGIN, y + 5], fill=BLACK)
     d.rectangle([MARGIN, y + 8, SIZE - MARGIN, y + 10], fill=BLACK)
     y += 22
 
     # ---------- lead story ----------
     d.text((MARGIN, y), "BRUSSELS  ·  EUROPEAN UNION", font=f(F_SANS_B, 19), fill=RED)
-    y += 27
-    lead_f = f(F_SERIF_B, 47)
+    y += 24
+    lead_f = f(F_SERIF_B, 43)
     lead = "EU Summit Ends in Deadlock Over Ukraine Loan"
-    y = put_lines(d, wrap_text(d, lead, lead_f, PAGE_W), MARGIN, y, lead_f, BLACK, 51)
-    y += 5
-    stand_f = f(F_SERIF, 22)
+    y = put_lines(d, wrap_text(d, lead, lead_f, PAGE_W), MARGIN, y, lead_f, BLACK, 47)
+    y += 3
+    stand_f = f(F_SERIF, 20)
     stand = ("After more than 12 hours of talks, EU leaders fail to agree "
              "the bloc\u2019s next long-term budget or fresh money for Kyiv "
              "\u2014 the decision slips to December.")
     y = put_lines(d, wrap_text(d, stand, stand_f, PAGE_W),
-                  MARGIN, y, stand_f, GREY, 26)
-    y += 8
+                  MARGIN, y, stand_f, GREY, 23)
+    y += 5
 
     # ---------- summit panel ----------
-    panel_h = 58
+    panel_h = 48
     d.rectangle([MARGIN, y, SIZE - MARGIN, y + panel_h], fill=NAVY)
-    panel_f = f(F_SANS_B, 21)
+    panel_f = f(F_SANS_B, 19)
     panel = "STUCK IN BRUSSELS:  \u20ac45BN LOAN FOR UKRAINE IN 2027  \u00b7  2028\u201334 BUDGET  \u00b7  24 OF 27 BACK THE LOAN, NO DEAL"
     for i, ln in enumerate(wrap_text(d, panel, panel_f, PAGE_W - 36)):
-        d.text((MARGIN + 18, y + 7 + i * 24), ln, font=panel_f, fill="#ffffff")
-    y += panel_h + 10
+        d.text((MARGIN + 18, y + 5 + i * 22), ln, font=panel_f, fill="#ffffff")
+    y += panel_h + 8
 
     d.rectangle([MARGIN, y, SIZE - MARGIN, y + 3], fill=RED)
     y += 12
@@ -150,14 +197,32 @@ def render():
         yy = grid_top
         for idx, (tag, head, summ) in enumerate(stories):
             yy = story_block(d, x, yy, col_w, tag, head, summ)
-            yy += 8
+            yy += 5
             if idx < 2:
                 d.line([(x, yy), (x + col_w, yy)], fill=RULE_GREY, width=1)
-                yy += 10
+                yy += 8
         bottoms.append(yy)
     grid_bottom = max(bottoms)
     d.line([(SIZE // 2, grid_top + 2), (SIZE // 2, grid_bottom - 6)],
            fill=RULE_GREY, width=1)
+
+    # ---------- weather + index band ----------
+    band_y = grid_bottom + 10
+    d.line([(MARGIN, band_y - 5), (SIZE - MARGIN, band_y - 5)],
+           fill=BLACK, width=2)
+    band_bottoms = [
+        weather_box(d, left_x, band_y, col_w),
+        inside_box(d, right_x, band_y, col_w),
+    ]
+    band_bottom = max(band_bottoms)
+
+    # ---------- folio footer ----------
+    folio_y = band_bottom + 9
+    d.rectangle([MARGIN, folio_y, SIZE - MARGIN, folio_y + 3], fill=BLACK)
+    d.rectangle([MARGIN, folio_y + 5, SIZE - MARGIN, folio_y + 6], fill=BLACK)
+    put_centered(d, "No. 41,207  \u00b7  FRIDAY, 27 NOVEMBER 2026  \u00b7  "
+                    "PRICE \u00a32.50  \u00b7  PRINTED IN LONDON, BRUSSELS AND NEW YORK",
+                 folio_y + 12, f(F_SANS_B, 14), GREY)
 
     # ---------- markets strip ----------
     my = SIZE - 96
@@ -171,7 +236,8 @@ def render():
 
     out = HERE / "frontpage.png"
     img.save(out, format="PNG", optimize=True)
-    print(f"grid_bottom={grid_bottom} markets_y={my}")
+    print(f"grid_bottom={grid_bottom} band_bottom={band_bottom} "
+          f"folio_y={folio_y} markets_y={my}")
     print(f"wrote {out} ({out.stat().st_size} bytes)")
 
 
